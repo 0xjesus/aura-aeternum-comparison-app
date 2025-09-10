@@ -1,0 +1,62 @@
+# Dependencias
+node_modules/
+.pnp
+.pnp.js
+
+# Build / Producción
+dist/
+dist-ssr/
+*.local
+
+# Editor / IDE
+.vscode/*
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/settings.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.DS_Store
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Testing
+coverage/
+*.lcov
+.nyc_output/
+
+# Variables de entorno
+.env
+.env.local
+.env.*.local
+.env.production
+
+# Cache
+.eslintcache
+.stylelintcache
+*.tsbuildinfo
+.npm/
+.yarn/
+
+# Temporales
+*.tmp
+*.temp
+.temp/
+.tmp/
+
+# OS
+Thumbs.db
+Desktop.ini
+
+# Opcional - Stats de Vite
+stats.html
