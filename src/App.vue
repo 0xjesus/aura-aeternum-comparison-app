@@ -63,7 +63,7 @@
             </div>
           </transition>
         </div>
-        
+
         <div class="custom-section">
           <h2 class="section-label">SYSTEM PROMPT</h2>
           <button @click="useSystemPrompt = !useSystemPrompt" class="custom-toggle">
@@ -296,7 +296,7 @@ const md = new MarkdownIt({
 const API_KEY = import.meta.env.VITE_TOGETHER_API_KEY || ''
 const API_URL = 'https://api.together.xyz/v1/chat/completions'
 const BASE_MODEL = 'openai/gpt-oss-20b'
-const AURA_MODEL = 'jesusbatallar_a33a/gpt-oss-20b-AuraAeternum-20B-582b251b-39b5b3ff'
+const AURA_MODEL = 'jesusbatallar_a33a/gpt-oss-20b-AuraAeternum-20B-582b251b-34fb7380'
 
 // OpenAI API Configuration (Audio Generation)
 const OPENAI_API_KEY = import.meta.env.VITE_OPENAI_API_KEY || ''
@@ -382,7 +382,7 @@ const callAPI = async (model, prompt) => {
     messages.push({ role: 'system', content: systemPrompt.value })
   }
   messages.push({ role: 'user', content: prompt })
-  
+
   try {
     const response = await axios.post(
       API_URL,
@@ -406,13 +406,13 @@ const callAPI = async (model, prompt) => {
     // =================================================================
     // =========== INICIO DE LA MODIFICACIÓN PARA PARSEO =============
     // =================================================================
-    
+
     const rawApiResponseForPre = JSON.stringify(response.data, null, 2);
     const choice = response.data.choices[0];
 
     let finalReasoning = '';
     let finalContent = '';
-    
+
     const reasoningFromApi = choice.message?.reasoning || '';
     const contentFromApi = choice.message?.content || '';
 
@@ -444,11 +444,11 @@ const callAPI = async (model, prompt) => {
     // =================================================================
     // ============ FIN DE LA MODIFICACIÓN PARA PARSEO ===============
     // =================================================================
-    
+
     if (choice.finish_reason === 'length') {
       finalContent += '\n\n[Response truncated due to token limit]'
     }
-    
+
     return {
       response: finalContent,
       reasoning: finalReasoning,
@@ -470,22 +470,22 @@ const callAPI = async (model, prompt) => {
 const generateComparison = async () => {
   loading.value = true
   status.value = 'INITIALIZING'
-  
+
   const prompt = useCustom.value ? customPrompt.value : prompts[selectedPrompt.value]
-  
+
   if (!prompt) {
     status.value = 'NO PROMPT PROVIDED'
     loading.value = false
     return
   }
-  
+
   if (!API_KEY) {
     status.value = 'API KEY MISSING'
     loading.value = false
     alert('Please set VITE_TOGETHER_API_KEY in your .env file!')
     return
   }
-  
+
   // Clear previous responses
   baseResponse.value = ''
   baseReasoning.value = ''
@@ -501,7 +501,7 @@ const generateComparison = async () => {
   auraAudioPlaying.value = false
   showBaseRaw.value = false
   showAuraRaw.value = false
-  
+
   // Generate Base Model Response
   status.value = 'PROCESSING BASE'
   const baseResult = await callAPI(BASE_MODEL, prompt)
@@ -509,7 +509,7 @@ const generateComparison = async () => {
   baseReasoning.value = baseResult.reasoning
   baseResponseTime.value = baseResult.time
   baseRawResponse.value = baseResult.raw
-  
+
   // Generate Aura Model Response
   status.value = 'PROCESSING AURA'
   const auraResult = await callAPI(AURA_MODEL, prompt)
@@ -517,10 +517,10 @@ const generateComparison = async () => {
   auraReasoning.value = auraResult.reasoning
   auraResponseTime.value = auraResult.time
   auraRawResponse.value = auraResult.raw
-  
+
   status.value = 'COMPLETE'
   loading.value = false
-  
+
   setTimeout(() => { status.value = '' }, 3000)
 }
 
@@ -591,7 +591,7 @@ const generateAudio = async (type) => {
       });
     const audioBlob = new Blob([response.data], { type: 'audio/mpeg' });
     const audioUrl = URL.createObjectURL(audioBlob);
-    if (type === 'base') { baseAudioUrl.value = audioUrl; } 
+    if (type === 'base') { baseAudioUrl.value = audioUrl; }
     else { auraAudioUrl.value = audioUrl; }
     status.value = 'AUDIO READY';
     setTimeout(() => (status.value = ''), 2000);
@@ -677,7 +677,7 @@ onMounted(() => {
   left: 0;
   width: 100%;
   height: 100%;
-  background-image: 
+  background-image:
     linear-gradient(rgba(0,0,0,0.03) 1px, transparent 1px),
     linear-gradient(90deg, rgba(0,0,0,0.03) 1px, transparent 1px);
   background-size: 50px 50px;
@@ -1423,20 +1423,20 @@ onMounted(() => {
   line-height: 1.3;
 }
 
-.markdown-content :deep(h1) { 
-  font-size: 2.2rem; 
+.markdown-content :deep(h1) {
+  font-size: 2.2rem;
   border-bottom: 2px solid rgba(0,0,0,0.1);
   padding-bottom: 0.5rem;
 }
-.markdown-content :deep(h2) { 
-  font-size: 1.8rem; 
+.markdown-content :deep(h2) {
+  font-size: 1.8rem;
   margin-top: 3rem;
 }
-.markdown-content :deep(h3) { 
-  font-size: 1.5rem; 
+.markdown-content :deep(h3) {
+  font-size: 1.5rem;
 }
-.markdown-content :deep(h4) { 
-  font-size: 1.3rem; 
+.markdown-content :deep(h4) {
+  font-size: 1.3rem;
 }
 
 .markdown-content :deep(p) {
@@ -1576,7 +1576,7 @@ onMounted(() => {
     grid-template-columns: 1fr;
     gap: 3rem;
   }
-  
+
   .models-divider {
     display: none;
   }
@@ -1586,20 +1586,20 @@ onMounted(() => {
   .arena-container {
     padding: 1rem;
   }
-  
+
   .scenario-grid {
     grid-template-columns: 1fr;
   }
-  
+
   .parameters-section {
     grid-template-columns: 1fr;
   }
-  
+
   .response-content-large {
     padding: 1.5rem;
     min-height: 400px;
   }
-  
+
   .markdown-content {
     font-size: 1rem;
   }
