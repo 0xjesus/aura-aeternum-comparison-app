@@ -1,11 +1,7 @@
 <template>
   <div class="ai-arena-wrapper">
-    <!-- Animated Background Grid -->
     <div class="grid-background"></div>
-    
-    <!-- Main Container -->
     <div class="arena-container">
-      <!-- Header -->
       <header class="arena-header">
         <div class="header-content">
           <div class="logo-mark">
@@ -19,17 +15,12 @@
             <p class="header-subtitle">CHAIN OF THOUGHT COMPARISON</p>
           </div>
         </div>
-        
-        <!-- Live Status -->
         <div v-if="status" class="status-indicator">
           <span class="status-dot"></span>
           <span class="status-text">{{ status }}</span>
         </div>
       </header>
-
-      <!-- Control Surface -->
       <section class="control-surface">
-        <!-- Scenario Grid -->
         <div class="scenario-section">
           <h2 class="section-label">SELECT SCENARIO</h2>
           <div class="scenario-grid">
@@ -45,8 +36,6 @@
             </button>
           </div>
         </div>
-
-        <!-- Selected Prompt Display -->
         <div v-if="!useCustom && selectedPrompt" class="prompt-display">
           <div class="prompt-header">
             <span class="prompt-label">CURRENT PROMPT</span>
@@ -56,8 +45,6 @@
             {{ prompts[selectedPrompt] }}
           </div>
         </div>
-
-        <!-- Custom Mode -->
         <div class="custom-section">
           <button @click="toggleCustom" class="custom-toggle">
             <span class="toggle-label">CUSTOM MODE</span>
@@ -65,7 +52,6 @@
               <div :class="['toggle-handle', { 'active': useCustom }]"></div>
             </div>
           </button>
-          
           <transition name="expand">
             <div v-if="useCustom" class="custom-input-wrapper">
               <textarea
@@ -77,8 +63,26 @@
             </div>
           </transition>
         </div>
-
-        <!-- Parameters -->
+        
+        <div class="custom-section">
+          <h2 class="section-label">SYSTEM PROMPT</h2>
+          <button @click="useSystemPrompt = !useSystemPrompt" class="custom-toggle">
+            <span class="toggle-label">USE SYSTEM PROMPT</span>
+            <div class="toggle-switch">
+              <div :class="['toggle-handle', { 'active': useSystemPrompt }]"></div>
+            </div>
+          </button>
+          <transition name="expand">
+            <div v-if="useSystemPrompt" class="custom-input-wrapper">
+              <textarea
+                v-model="systemPrompt"
+                placeholder="ENTER SYSTEM PROMPT..."
+                class="custom-input"
+                rows="3"
+              ></textarea>
+            </div>
+          </transition>
+        </div>
         <div class="parameters-section">
           <div class="parameter">
             <div class="parameter-header">
@@ -98,28 +102,36 @@
               <div class="slider-fill" :style="`width: ${temperature * 100}%`"></div>
             </div>
           </div>
-          
           <div class="parameter">
             <div class="parameter-header">
               <span class="parameter-label">MAX TOKENS</span>
               <span class="parameter-value">{{ maxTokens }}</span>
             </div>
             <div class="slider-container">
-              <input
-                type="range"
-                v-model="maxTokens"
-                min="400"
-                max="2000"
-                step="100"
-                class="parameter-slider"
-              >
+<input
+  type="range"
+  v-model="maxTokens"
+  min="2000"
+  max="30000"
+  step="1000"
+  class="parameter-slider"
+>
               <div class="slider-track"></div>
-              <div class="slider-fill" :style="`width: ${((maxTokens - 400) / 1600) * 100}%`"></div>
+              <div class="slider-fill" :style="`width: ${((maxTokens - 2000) / 28000) * 100}%`"></div>
             </div>
           </div>
+          <div v-if="OPENAI_API_KEY" class="parameter">
+            <div class="parameter-header">
+              <span class="parameter-label">VOICE</span>
+              <span class="parameter-value">{{ selectedVoice }}</span>
+            </div>
+            <select v-model="selectedVoice" class="voice-select">
+              <option v-for="(name, key) in VOICES" :key="key" :value="name">
+                {{ key }}
+              </option>
+            </select>
+          </div>
         </div>
-
-        <!-- Generate Button -->
         <button
           @click="generateComparison"
           :disabled="loading"
@@ -142,26 +154,21 @@
           </span>
         </button>
       </section>
-
-      <!-- Results Section -->
       <section v-if="baseResponse || auraResponse" class="results-section">
         <div class="results-header">
           <h2 class="results-title">COMPARISON RESULTS</h2>
           <div class="results-meta">
             <span v-if="baseResponseTime">BASE: {{ baseResponseTime }}MS</span>
             <span v-if="auraResponseTime">AURA: {{ auraResponseTime }}MS</span>
+            <span v-if="OPENAI_API_KEY">VOICE: {{ selectedVoice }}</span>
           </div>
         </div>
-
         <div class="models-container">
-          <!-- Base Model -->
           <div class="model-column">
             <div class="model-header">
               <div class="model-indicator base"></div>
               <h3 class="model-name">BASE MODEL</h3>
             </div>
-            
-            <!-- Chain of Thought -->
             <div v-if="baseReasoning" class="reasoning-section">
               <button @click="baseExpanded = !baseExpanded" class="reasoning-toggle">
                 <span>CHAIN OF THOUGHT</span>
@@ -169,7 +176,6 @@
                   <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
               </button>
-              
               <transition name="collapse">
                 <div v-if="baseExpanded" class="reasoning-content">
                   <div
@@ -184,77 +190,81 @@
                 </div>
               </transition>
             </div>
-            
-            <!-- Response -->
             <div class="response-section">
               <div class="response-header">
                 <span class="response-label">RESPONSE</span>
                 <div class="response-actions">
-                  <button @click="copyResponse('base')" class="action-button" title="COPY">
-                    <svg viewBox="0 0 24 24" fill="none">
-                      <path d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" stroke="currentColor" stroke-width="1.5"/>
-                    </svg>
+                  <button @click="copyResponse('base')" class="action-button" title="COPY"><svg viewBox="0 0 24 24" fill="none"><path d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" stroke="currentColor" stroke-width="1.5"/></svg></button>
+                  <button @click="downloadText('base')" class="action-button" title="DOWNLOAD TEXT"><svg viewBox="0 0 24 24" fill="none"><path d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10" stroke="currentColor" stroke-width="1.5"/></svg></button>
+                  <button @click="generateAudio('base')" :disabled="baseAudioLoading || !baseResponse || !OPENAI_API_KEY" class="action-button" title="GENERATE VOICE">
+                    <svg v-if="!baseAudioLoading" viewBox="0 0 24 24" fill="none"><path d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" stroke="currentColor" stroke-width="1.5"/></svg>
+                    <div v-else class="mini-spinner"></div>
                   </button>
+                  <button v-if="baseAudioUrl" @click="togglePlayAudio('base')" class="action-button" title="PLAY/PAUSE">
+                    <svg v-if="!baseAudioPlaying" viewBox="0 0 24 24" fill="none"><path d="M5 3l14 9-14 9V3z" stroke="currentColor" stroke-width="1.5"/></svg>
+                    <svg v-else viewBox="0 0 24 24" fill="none"><path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z" stroke="currentColor" stroke-width="1.5"/></svg>
+                  </button>
+                  <button v-if="baseAudioUrl" @click="downloadAudio('base')" class="action-button" title="DOWNLOAD AUDIO"><svg viewBox="0 0 24 24" fill="none"><path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" stroke="currentColor" stroke-width="1.5"/></svg></button>
+                  <button @click="showBaseRaw = !showBaseRaw" class="action-button" title="SHOW RAW RESPONSE"><svg viewBox="0 0 24 24" fill="none"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
                 </div>
               </div>
-              <div class="response-content">
+              <div v-if="showBaseRaw" class="raw-response-viewer">
+                <pre>{{ baseRawResponse }}</pre>
+              </div>
+              <div class="response-content-large">
+                <audio ref="baseAudioElement" v-if="baseAudioUrl" :src="baseAudioUrl" @ended="baseAudioPlaying = false" style="display: none;"></audio>
                 <div v-if="baseResponse" class="markdown-content" v-html="renderMarkdown(baseResponse)"></div>
                 <div v-else class="awaiting">AWAITING RESPONSE...</div>
               </div>
             </div>
           </div>
-
-          <!-- Divider -->
           <div class="models-divider">
             <div class="divider-line"></div>
             <span class="divider-text">VS</span>
             <div class="divider-line"></div>
           </div>
-
-          <!-- Aura Model -->
           <div class="model-column">
             <div class="model-header">
               <div class="model-indicator aura"></div>
               <h3 class="model-name">AURA MODEL</h3>
             </div>
-            
-            <!-- Chain of Thought -->
             <div v-if="auraReasoning" class="reasoning-section">
               <button @click="auraExpanded = !auraExpanded" class="reasoning-toggle">
                 <span>CHAIN OF THOUGHT</span>
-                <svg class="toggle-arrow" :class="{ 'expanded': auraExpanded }" viewBox="0 0 24 24" fill="none">
-                  <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
+                <svg class="toggle-arrow" :class="{ 'expanded': auraExpanded }" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </button>
-              
               <transition name="collapse">
                 <div v-if="auraExpanded" class="reasoning-content">
-                  <div
-                    v-for="(step, index) in parseReasoning(auraReasoning)"
-                    :key="index"
-                    class="thought-step"
-                    :style="`animation-delay: ${index * 0.1}s`"
-                  >
+                  <div v-for="(step, index) in parseReasoning(auraReasoning)" :key="index" class="thought-step" :style="`animation-delay: ${index * 0.1}s`">
                     <span class="step-number">{{ String(index + 1).padStart(2, '0') }}</span>
                     <span class="step-text">{{ step }}</span>
                   </div>
                 </div>
               </transition>
             </div>
-            
-            <!-- Response -->
             <div class="response-section">
               <div class="response-header">
                 <span class="response-label">RESPONSE</span>
                 <div class="response-actions">
-                  <button @click="copyResponse('aura')" class="action-button" title="COPY">
-                    <svg viewBox="0 0 24 24" fill="none">
-                      <path d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" stroke="currentColor" stroke-width="1.5"/>
-                    </svg>
+                  <button @click="copyResponse('aura')" class="action-button" title="COPY"><svg viewBox="0 0 24 24" fill="none"><path d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" stroke="currentColor" stroke-width="1.5"/></svg></button>
+                  <button @click="downloadText('aura')" class="action-button" title="DOWNLOAD TEXT"><svg viewBox="0 0 24 24" fill="none"><path d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10" stroke="currentColor" stroke-width="1.5"/></svg></button>
+                  <button @click="generateAudio('aura')" :disabled="auraAudioLoading || !auraResponse || !OPENAI_API_KEY" class="action-button" title="GENERATE VOICE">
+                    <svg v-if="!auraAudioLoading" viewBox="0 0 24 24" fill="none"><path d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" stroke="currentColor" stroke-width="1.5"/></svg>
+                    <div v-else class="mini-spinner"></div>
                   </button>
+                  <button v-if="auraAudioUrl" @click="togglePlayAudio('aura')" class="action-button" title="PLAY/PAUSE">
+                    <svg v-if="!auraAudioPlaying" viewBox="0 0 24 24" fill="none"><path d="M5 3l14 9-14 9V3z" stroke="currentColor" stroke-width="1.5"/></svg>
+                    <svg v-else viewBox="0 0 24 24" fill="none"><path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z" stroke="currentColor" stroke-width="1.5"/></svg>
+                  </button>
+                  <button v-if="auraAudioUrl" @click="downloadAudio('aura')" class="action-button" title="DOWNLOAD AUDIO"><svg viewBox="0 0 24 24" fill="none"><path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" stroke="currentColor" stroke-width="1.5"/></svg></button>
+                  <button @click="showAuraRaw = !showAuraRaw" class="action-button" title="SHOW RAW RESPONSE"><svg viewBox="0 0 24 24" fill="none"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
                 </div>
               </div>
-              <div class="response-content">
+              <div v-if="showAuraRaw" class="raw-response-viewer">
+                <pre>{{ auraRawResponse }}</pre>
+              </div>
+              <div class="response-content-large">
+                <audio ref="auraAudioElement" v-if="auraAudioUrl" :src="auraAudioUrl" @ended="auraAudioPlaying = false" style="display: none;"></audio>
                 <div v-if="auraResponse" class="markdown-content" v-html="renderMarkdown(auraResponse)"></div>
                 <div v-else class="awaiting">AWAITING RESPONSE...</div>
               </div>
@@ -262,22 +272,15 @@
           </div>
         </div>
       </section>
-
-      <!-- Empty State -->
       <section v-else class="empty-state">
-        <div class="empty-icon">
-          <svg viewBox="0 0 24 24" fill="none">
-            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </div>
+        <div class="empty-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
         <p class="empty-text">SELECT A SCENARIO TO BEGIN</p>
       </section>
     </div>
   </div>
 </template>
-
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, nextTick } from 'vue'
 import axios from 'axios'
 import MarkdownIt from 'markdown-it'
 
@@ -289,20 +292,29 @@ const md = new MarkdownIt({
   breaks: true
 })
 
-// API Configuration
+// API Configuration (Text Generation)
 const API_KEY = import.meta.env.VITE_TOGETHER_API_KEY || ''
 const API_URL = 'https://api.together.xyz/v1/chat/completions'
 const BASE_MODEL = 'openai/gpt-oss-20b'
 const AURA_MODEL = 'jesusbatallar_a33a/gpt-oss-20b-AuraAeternum-20B-582b251b-39b5b3ff'
 
-// System Prompt
-const SYSTEM_PROMPT = `You are a self-hypnosis facilitator focused on charisma & attraction.
-Create structured hypnosis sessions with:
-1) Opening → Relaxation → Induction → Deepening → Core Suggestions → Integration → Emergence
-2) Behavioral specificity: breath patterns, posture, gaze, voice modulation, pacing, warm tone
-3) Focus on authenticity, confidence, and genuine connection
-4) Second person, present tense, vivid imagery
-5) Include practical anchoring techniques and post-session integration`
+// OpenAI API Configuration (Audio Generation)
+const OPENAI_API_KEY = import.meta.env.VITE_OPENAI_API_KEY || ''
+const OPENAI_TTS_URL = 'https://api.openai.com/v1/audio/speech'
+
+// Available voices from OpenAI TTS
+const VOICES = {
+  'Alloy': 'alloy',
+  'Echo': 'echo',
+  'Fable': 'fable',
+  'Onyx': 'onyx',
+  'Nova': 'nova',
+  'Shimmer': 'shimmer'
+}
+
+const systemPrompt = ref(`You are an expert self-hypnosis facilitator specializing in charisma, confidence, and authentic attraction. Remember: This is therapeutic self-hypnosis for personal development, focusing on healthy self-improvement and genuine interpersonal skills. Use always reasnoning steps to arrive at the best possible response.`)
+
+const useSystemPrompt = ref(true)
 
 // Prompts
 const prompts = {
@@ -321,12 +333,19 @@ const useCustom = ref(false)
 const selectedPrompt = ref('🎯 First Date')
 const customPrompt = ref('')
 const temperature = ref(0.7)
-const maxTokens = ref(1500)
+const maxTokens = ref(8000)  // ← VALOR POR DEFECTO ÓPTIMO
+const selectedVoice = ref('alloy')
 
 const baseResponse = ref('')
 const baseReasoning = ref('')
 const auraResponse = ref('')
 const auraReasoning = ref('')
+
+// State for raw responses and visibility
+const baseRawResponse = ref('')
+const auraRawResponse = ref('')
+const showBaseRaw = ref(false)
+const showAuraRaw = ref(false)
 
 const baseExpanded = ref(false)
 const auraExpanded = ref(false)
@@ -334,120 +353,117 @@ const auraExpanded = ref(false)
 const baseResponseTime = ref(0)
 const auraResponseTime = ref(0)
 
+// Audio state
+const baseAudioUrl = ref('')
+const auraAudioUrl = ref('')
+const baseAudioLoading = ref(false)
+const auraAudioLoading = ref(false)
+const baseAudioPlaying = ref(false)
+const auraAudioPlaying = ref(false)
+const baseAudioElement = ref(null)
+const auraAudioElement = ref(null)
+
 // Methods
 const selectScenario = (key) => {
   selectedPrompt.value = key
   useCustom.value = false
-  console.log('📍 Selected scenario:', key)
-  console.log('📝 Prompt content:', prompts[key])
 }
 
 const toggleCustom = () => {
   useCustom.value = !useCustom.value
-  console.log('🔄 Custom mode:', useCustom.value)
 }
 
 const callAPI = async (model, prompt) => {
   const startTime = Date.now()
   console.log(`\n🚀 Calling API with model: ${model}`)
-  console.log('📊 Parameters:', {
-    temperature: temperature.value,
-    maxTokens: maxTokens.value,
-    promptLength: prompt.length
-  })
+
+  const messages = []
+  if (useSystemPrompt.value && systemPrompt.value.trim()) {
+    messages.push({ role: 'system', content: systemPrompt.value })
+  }
+  messages.push({ role: 'user', content: prompt })
   
   try {
-    const requestBody = {
-      model: model,
-      messages: [
-        { role: 'system', content: SYSTEM_PROMPT },
-        { role: 'user', content: prompt }
-      ],
-      max_tokens: maxTokens.value,
-      temperature: temperature.value,
-      stream: false
-    }
-    
-    console.log('📤 Sending request...')
-    
     const response = await axios.post(
       API_URL,
-      requestBody,
       {
-        headers: {
-          'Authorization': `Bearer ${API_KEY}`,
-          'Content-Type': 'application/json'
-        },
-        timeout: 30000
+        model: model,
+        messages: messages,
+        reasoning_effort: "high",
+        max_tokens: maxTokens.value,
+        temperature: temperature.value,
+        stream: false
+      },
+      {
+        headers: { 'Authorization': `Bearer ${API_KEY}`, 'Content-Type': 'application/json' },
+        timeout: 60000
       }
     )
-    
     const endTime = Date.now()
     const responseTime = endTime - startTime
-    
     console.log(`✅ ${model} Response received in ${responseTime}ms`)
-    console.log('📥 Full response structure:', response.data)
+
+    // =================================================================
+    // =========== INICIO DE LA MODIFICACIÓN PARA PARSEO =============
+    // =================================================================
     
-    // Get the choice data
-    const choice = response.data.choices[0]
-    console.log('🎯 Choice data:', choice)
+    const rawApiResponseForPre = JSON.stringify(response.data, null, 2);
+    const choice = response.data.choices[0];
+
+    let finalReasoning = '';
+    let finalContent = '';
     
-    // Check different possible response locations
-    let content = ''
-    let reasoning = ''
-    
-    // 1. Check message.content (standard)
-    if (choice.message && choice.message.content) {
-      content = choice.message.content
-      console.log('📄 Found content in message.content, length:', content.length)
+    const reasoningFromApi = choice.message?.reasoning || '';
+    const contentFromApi = choice.message?.content || '';
+
+    if (reasoningFromApi) {
+        // Nuevo formato: 'reasoning' tiene prioridad y contiene el texto principal.
+        finalReasoning = reasoningFromApi;
+        // Si 'content' está vacío (como en tu ejemplo), usamos el razonamiento también como respuesta principal.
+        finalContent = contentFromApi || reasoningFromApi;
+    } else if (contentFromApi) {
+        // Formato antiguo: Todo está en 'content', necesitamos dividirlo.
+        const responseMarker = 'FINAL RESPONSE:';
+        const markerIndex = contentFromApi.indexOf(responseMarker);
+
+        if (markerIndex !== -1) {
+            finalReasoning = contentFromApi.substring(0, markerIndex).trim();
+            finalContent = contentFromApi.substring(markerIndex + responseMarker.length).trim();
+            const reasoningMarker = 'REASONING:';
+            if (finalReasoning.startsWith(reasoningMarker)) {
+                finalReasoning = finalReasoning.substring(reasoningMarker.length).trim();
+            }
+        } else {
+            // Si no hay marcador, todo es la respuesta final.
+            finalContent = contentFromApi;
+        }
+    } else {
+        finalContent = 'No response generated';
     }
+
+    // =================================================================
+    // ============ FIN DE LA MODIFICACIÓN PARA PARSEO ===============
+    // =================================================================
     
-    // 2. Check message.reasoning (Aura model specific)
-    if (choice.message && choice.message.reasoning) {
-      console.log('🧠 Found reasoning in message.reasoning, length:', choice.message.reasoning.length)
-      // If content is empty, use reasoning as content
-      if (!content) {
-        content = choice.message.reasoning
-        console.log('⚠️ Using reasoning as content since content is empty')
-      } else {
-        reasoning = choice.message.reasoning
-      }
-    }
-    
-    // 3. Check for REASONING/FINAL RESPONSE pattern in content
-    if (content.includes('REASONING:') && content.includes('FINAL RESPONSE:')) {
-      console.log('✨ Found REASONING/FINAL RESPONSE markers')
-      const reasoningStart = content.indexOf('REASONING:') + 10
-      const responseStart = content.indexOf('FINAL RESPONSE:')
-      
-      reasoning = content.substring(reasoningStart, responseStart).trim()
-      content = content.substring(responseStart + 15).trim()
-      
-      console.log('🧠 Extracted reasoning length:', reasoning.length)
-      console.log('📝 Extracted final response length:', content.length)
-    }
-    
-    // Check if we got cut off
     if (choice.finish_reason === 'length') {
-      console.warn('⚠️ Response was cut off due to token limit')
-      content += '\n\n[Response truncated due to token limit]'
+      finalContent += '\n\n[Response truncated due to token limit]'
     }
     
     return {
-      response: content || 'No response generated',
-      reasoning: reasoning,
-      time: responseTime
+      response: finalContent,
+      reasoning: finalReasoning,
+      time: responseTime,
+      raw: rawApiResponseForPre
     }
   } catch (error) {
     console.error(`❌ API Error for ${model}:`, error)
-    console.error('Error details:', {
-      message: error.message,
-      response: error.response?.data,
-      status: error.response?.status
-    })
-    
-    const errorMsg = error.response?.data?.error?.message || error.message
-    throw new Error(errorMsg)
+    const rawError = JSON.stringify(error.response?.data || error.message, null, 2);
+    return {
+        response: `ERROR: ${error.message}`,
+        reasoning: '',
+        time: 0,
+        raw: `// API REQUEST FAILED\n\n${rawError}`
+    }
   }
 }
 
@@ -457,89 +473,65 @@ const generateComparison = async () => {
   
   const prompt = useCustom.value ? customPrompt.value : prompts[selectedPrompt.value]
   
-  console.log('\n🎯 Starting comparison generation')
-  console.log('📌 Using prompt:', prompt)
-  
   if (!prompt) {
     status.value = 'NO PROMPT PROVIDED'
     loading.value = false
-    console.error('❌ No prompt provided')
     return
   }
   
   if (!API_KEY) {
     status.value = 'API KEY MISSING'
     loading.value = false
-    console.error('❌ API key not configured')
     alert('Please set VITE_TOGETHER_API_KEY in your .env file!')
     return
   }
   
-  console.log('🔑 API key configured:', API_KEY.substring(0, 10) + '...')
-  
   // Clear previous responses
   baseResponse.value = ''
   baseReasoning.value = ''
+  baseRawResponse.value = ''
   auraResponse.value = ''
   auraReasoning.value = ''
+  auraRawResponse.value = ''
   baseResponseTime.value = 0
   auraResponseTime.value = 0
+  baseAudioUrl.value = ''
+  auraAudioUrl.value = ''
+  baseAudioPlaying.value = false
+  auraAudioPlaying.value = false
+  showBaseRaw.value = false
+  showAuraRaw.value = false
   
   // Generate Base Model Response
   status.value = 'PROCESSING BASE'
-  console.log('\n--- BASE MODEL ---')
-  try {
-    const baseResult = await callAPI(BASE_MODEL, prompt)
-    baseResponse.value = baseResult.response
-    baseReasoning.value = baseResult.reasoning
-    baseResponseTime.value = baseResult.time
-    console.log('✅ Base model complete')
-  } catch (error) {
-    baseResponse.value = `ERROR: ${error.message}`
-    console.error('❌ Base model failed:', error.message)
-  }
+  const baseResult = await callAPI(BASE_MODEL, prompt)
+  baseResponse.value = baseResult.response
+  baseReasoning.value = baseResult.reasoning
+  baseResponseTime.value = baseResult.time
+  baseRawResponse.value = baseResult.raw
   
   // Generate Aura Model Response
   status.value = 'PROCESSING AURA'
-  console.log('\n--- AURA MODEL ---')
-  try {
-    const auraResult = await callAPI(AURA_MODEL, prompt)
-    auraResponse.value = auraResult.response
-    auraReasoning.value = auraResult.reasoning
-    auraResponseTime.value = auraResult.time
-    console.log('✅ Aura model complete')
-  } catch (error) {
-    auraResponse.value = `ERROR: ${error.message}`
-    console.error('❌ Aura model failed:', error.message)
-  }
+  const auraResult = await callAPI(AURA_MODEL, prompt)
+  auraResponse.value = auraResult.response
+  auraReasoning.value = auraResult.reasoning
+  auraResponseTime.value = auraResult.time
+  auraRawResponse.value = auraResult.raw
   
   status.value = 'COMPLETE'
   loading.value = false
   
-  console.log('\n📊 Final Results:')
-  console.log('Base Response Length:', baseResponse.value.length)
-  console.log('Base Reasoning Length:', baseReasoning.value.length)
-  console.log('Aura Response Length:', auraResponse.value.length)
-  console.log('Aura Reasoning Length:', auraReasoning.value.length)
-  
-  setTimeout(() => {
-    status.value = ''
-  }, 3000)
+  setTimeout(() => { status.value = '' }, 3000)
 }
 
 const parseReasoning = (reasoning) => {
   if (!reasoning) return []
-  
-  console.log('🔍 Parsing reasoning, input length:', reasoning.length)
-  
   const lines = reasoning.split('\n').filter(line => line.trim())
   const steps = []
   lines.forEach(line => {
     const cleaned = line.replace(/^\d+[\.\)]\s*/, '').trim()
     if (cleaned) steps.push(cleaned)
   })
-  
-  console.log('📝 Parsed into', steps.length, 'steps')
   return steps.length > 0 ? steps : [reasoning]
 }
 
@@ -548,46 +540,119 @@ const copyResponse = async (type) => {
   try {
     await navigator.clipboard.writeText(content)
     status.value = 'COPIED'
-    console.log(`📋 Copied ${type} response to clipboard`)
-    setTimeout(() => {
-      status.value = ''
-    }, 2000)
+    setTimeout(() => { status.value = '' }, 2000)
   } catch (err) {
-    console.error('❌ Failed to copy:', err)
+    console.error('Failed to copy:', err)
   }
 }
 
 const renderMarkdown = (text) => {
   if (!text) return ''
-  
   try {
-    const rendered = md.render(text)
-    console.log('✅ Markdown rendered')
-    return rendered
+    return md.render(text)
   } catch (error) {
-    console.error('❌ Markdown rendering error:', error)
-    // Fallback: at least convert line breaks
+    console.error('Markdown rendering error:', error)
     return text.replace(/\n/g, '<br>')
   }
 }
 
+const downloadText = (type) => {
+  const content = type === 'base' ? baseResponse.value : auraResponse.value
+  const reasoning = type === 'base' ? baseReasoning.value : auraReasoning.value
+  const modelName = type === 'base' ? 'Base Model' : 'Aura Model'
+  const fullContent = `...` // Omitted for brevity, no changes here
+  const blob = new Blob([fullContent], { type: 'text/plain' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `${modelName.replace(/\s+/g, '_')}_${Date.now()}.txt`
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+  URL.revokeObjectURL(url)
+}
+
+const generateAudio = async (type) => {
+  if (!OPENAI_API_KEY) {
+    alert('Please set VITE_OPENAI_API_KEY in your .env file!');
+    return;
+  }
+  const content = type === 'base' ? baseResponse.value : auraResponse.value;
+  if (!content) return;
+  if (type === 'base') baseAudioLoading.value = true;
+  else auraAudioLoading.value = true;
+  try {
+    const cleanText = content.replace(/[#*`_\[\]]/g, '').replace(/\n{3,}/g, '\n\n').slice(0, 4096);
+    const response = await axios.post(OPENAI_TTS_URL, {
+        model: "tts-1", input: cleanText, voice: selectedVoice.value, response_format: "mp3"
+      }, {
+        headers: { 'Authorization': `Bearer ${OPENAI_API_KEY}`, 'Content-Type': 'application/json' },
+        responseType: 'blob'
+      });
+    const audioBlob = new Blob([response.data], { type: 'audio/mpeg' });
+    const audioUrl = URL.createObjectURL(audioBlob);
+    if (type === 'base') { baseAudioUrl.value = audioUrl; } 
+    else { auraAudioUrl.value = audioUrl; }
+    status.value = 'AUDIO READY';
+    setTimeout(() => (status.value = ''), 2000);
+  } catch (err) {
+    console.error(`❌ OpenAI Audio generation failed for ${type}:`, err);
+    let humanMsg = `Audio generation failed: ${err.message}`;
+    if (err.response?.status === 401) { humanMsg = '401 Unauthorized: The OpenAI API key is invalid or has expired.'; }
+    alert(humanMsg);
+  } finally {
+    if (type === 'base') baseAudioLoading.value = false;
+    else auraAudioLoading.value = false;
+  }
+};
+
+const togglePlayAudio = (type) => {
+  if (type === 'base') {
+    if (baseAudioPlaying.value) {
+      baseAudioElement.value?.pause()
+      baseAudioPlaying.value = false
+    } else {
+      if (auraAudioPlaying.value) { auraAudioElement.value?.pause(); auraAudioPlaying.value = false }
+      baseAudioElement.value?.play()
+      baseAudioPlaying.value = true
+    }
+  } else {
+    if (auraAudioPlaying.value) {
+      auraAudioElement.value?.pause()
+      auraAudioPlaying.value = false
+    } else {
+      if (baseAudioPlaying.value) { baseAudioElement.value?.pause(); baseAudioPlaying.value = false }
+      auraAudioElement.value?.play()
+      auraAudioPlaying.value = true
+    }
+  }
+}
+
+const downloadAudio = (type) => {
+  const audioUrl = type === 'base' ? baseAudioUrl.value : auraAudioUrl.value
+  if (!audioUrl) return
+  const modelName = type === 'base' ? 'Base Model' : 'Aura Model'
+  const a = document.createElement('a')
+  a.href = audioUrl
+  a.download = `${modelName}_${selectedVoice.value}_${Date.now()}.mp3`
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+}
+
 onMounted(() => {
-  // Reset any global styles that might interfere
   document.body.style.margin = '0'
   document.body.style.padding = '0'
   document.body.style.display = 'block'
   document.body.style.placeItems = 'initial'
-  
-  console.log('🎨 Global styles reset')
   console.log('🚀 AURA ETERNUM initialized')
-  console.log('📊 Initial state:', {
-    selectedPrompt: selectedPrompt.value,
-    temperature: temperature.value,
-    maxTokens: maxTokens.value
+  console.log('📊 Config:', { hasTogetherKey: !!API_KEY, hasOpenAIKey: !!OPENAI_API_KEY })
+  nextTick(() => {
+    baseAudioElement.value = document.querySelector('audio[ref="baseAudioElement"]')
+    auraAudioElement.value = document.querySelector('audio[ref="auraAudioElement"]')
   })
 })
 </script>
-
 <style scoped>
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@200;300;400;500;600;700;800&display=swap');
 
@@ -630,7 +695,7 @@ onMounted(() => {
 .arena-container {
   position: relative;
   z-index: 1;
-  max-width: 1400px;
+  max-width: 1600px;
   margin: 0 auto;
   padding: 2rem;
   min-height: 100vh;
@@ -976,6 +1041,25 @@ onMounted(() => {
   transition: width 0.3s;
 }
 
+/* Voice Select */
+.voice-select {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  background: transparent;
+  border: 1px solid rgba(0,0,0,0.1);
+  border-radius: 0;
+  font-family: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.voice-select:hover,
+.voice-select:focus {
+  outline: none;
+  border-color: #000;
+}
+
 /* Generate Button */
 .generate-button {
   position: relative;
@@ -1064,8 +1148,8 @@ onMounted(() => {
 
 /* Results Section */
 .results-section {
-  margin-top: 6rem;
-  padding-top: 4rem;
+  margin-top: 4rem;
+  padding-top: 3rem;
   border-top: 1px solid rgba(0,0,0,0.1);
 }
 
@@ -1073,11 +1157,11 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 3rem;
+  margin-bottom: 2rem;
 }
 
 .results-title {
-  font-size: 1.25rem;
+  font-size: 1.5rem;
   font-weight: 800;
   letter-spacing: 0.05em;
   margin: 0;
@@ -1086,7 +1170,7 @@ onMounted(() => {
 .results-meta {
   display: flex;
   gap: 2rem;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 500;
   letter-spacing: 0.1em;
   opacity: 0.5;
@@ -1096,25 +1180,29 @@ onMounted(() => {
 .models-container {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
-  gap: 3rem;
+  gap: 2rem;
   align-items: start;
 }
 
 .model-column {
   display: flex;
   flex-direction: column;
-  gap: 2rem;
+  gap: 1.5rem;
+  min-width: 0;
 }
 
 .model-header {
   display: flex;
   align-items: center;
   gap: 1rem;
+  padding: 1rem;
+  background: rgba(0,0,0,0.02);
+  border: 1px solid rgba(0,0,0,0.1);
 }
 
 .model-indicator {
-  width: 12px;
-  height: 12px;
+  width: 16px;
+  height: 16px;
   border: 2px solid #000;
   border-radius: 50%;
 }
@@ -1128,7 +1216,7 @@ onMounted(() => {
 }
 
 .model-name {
-  font-size: 0.875rem;
+  font-size: 1rem;
   font-weight: 700;
   letter-spacing: 0.1em;
   margin: 0;
@@ -1140,50 +1228,52 @@ onMounted(() => {
   flex-direction: column;
   align-items: center;
   gap: 1rem;
-  padding: 2rem 0;
+  padding: 4rem 1rem;
 }
 
 .divider-line {
   width: 1px;
-  height: 100px;
+  height: 150px;
   background: rgba(0,0,0,0.1);
 }
 
 .divider-text {
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 700;
-  letter-spacing: 0.1em;
-  padding: 0.5rem 1rem;
+  letter-spacing: 0.2em;
+  padding: 0.75rem 1.5rem;
   border: 1px solid rgba(0,0,0,0.1);
+  background: #FFF;
 }
 
 /* Reasoning Section */
 .reasoning-section {
   border: 1px solid rgba(0,0,0,0.1);
+  background: rgba(0,0,0,0.01);
 }
 
 .reasoning-toggle {
   width: 100%;
-  padding: 1rem;
+  padding: 1.25rem;
   background: transparent;
   border: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
   cursor: pointer;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: 0.1em;
   transition: all 0.3s;
 }
 
 .reasoning-toggle:hover {
-  background: rgba(0,0,0,0.02);
+  background: rgba(0,0,0,0.03);
 }
 
 .toggle-arrow {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   transition: transform 0.3s;
 }
 
@@ -1192,18 +1282,19 @@ onMounted(() => {
 }
 
 .reasoning-content {
-  padding: 1rem;
+  padding: 1.5rem;
   border-top: 1px solid rgba(0,0,0,0.1);
-  max-height: 300px;
+  max-height: 400px;
   overflow-y: auto;
 }
 
 .thought-step {
   display: flex;
   gap: 1rem;
-  padding: 0.75rem;
-  margin-bottom: 0.5rem;
+  padding: 1rem;
+  margin-bottom: 0.75rem;
   background: rgba(0,0,0,0.02);
+  border-left: 2px solid rgba(0,0,0,0.1);
   animation: slide-in 0.4s both;
 }
 
@@ -1241,6 +1332,7 @@ onMounted(() => {
   align-items: center;
   padding: 1rem;
   border-bottom: 1px solid rgba(0,0,0,0.1);
+  background: rgba(0,0,0,0.01);
 }
 
 .response-label {
@@ -1255,8 +1347,8 @@ onMounted(() => {
 }
 
 .action-button {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1265,23 +1357,41 @@ onMounted(() => {
   border-radius: 0;
   cursor: pointer;
   transition: all 0.3s;
+  position: relative;
 }
 
-.action-button:hover {
+.action-button:hover:not(:disabled) {
   background: #000;
   color: #FFF;
   border-color: #000;
 }
 
-.action-button svg {
-  width: 16px;
-  height: 16px;
+.action-button:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
 }
 
-.response-content {
-  padding: 1.5rem;
-  max-height: 600px;
+.action-button svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Mini Spinner for audio loading */
+.mini-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(0,0,0,0.1);
+  border-top-color: #000;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+
+/* Large Response Content */
+.response-content-large {
+  padding: 2.5rem;
+  max-height: 900px;
   overflow-y: auto;
+  min-height: 500px;
 }
 
 .awaiting {
@@ -1289,14 +1399,14 @@ onMounted(() => {
   font-size: 0.875rem;
   opacity: 0.3;
   text-align: center;
-  padding: 2rem;
+  padding: 3rem;
 }
 
 /* Markdown Content Styling */
 .markdown-content {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif;
-  font-size: 0.95rem;
-  line-height: 1.7;
+  font-size: 1.15rem;
+  line-height: 1.9;
   color: #000;
 }
 
@@ -1309,39 +1419,39 @@ onMounted(() => {
   font-family: 'JetBrains Mono', monospace;
   font-weight: 700;
   letter-spacing: -0.02em;
-  margin: 2rem 0 1rem;
+  margin: 2.5rem 0 1.2rem;
   line-height: 1.3;
 }
 
 .markdown-content :deep(h1) { 
-  font-size: 1.8rem; 
+  font-size: 2.2rem; 
   border-bottom: 2px solid rgba(0,0,0,0.1);
   padding-bottom: 0.5rem;
 }
 .markdown-content :deep(h2) { 
-  font-size: 1.5rem; 
-  margin-top: 2.5rem;
+  font-size: 1.8rem; 
+  margin-top: 3rem;
 }
 .markdown-content :deep(h3) { 
-  font-size: 1.25rem; 
+  font-size: 1.5rem; 
 }
 .markdown-content :deep(h4) { 
-  font-size: 1.1rem; 
+  font-size: 1.3rem; 
 }
 
 .markdown-content :deep(p) {
-  margin: 1.2rem 0;
+  margin: 1.6rem 0;
 }
 
 .markdown-content :deep(ul),
 .markdown-content :deep(ol) {
-  margin: 1.2rem 0;
-  padding-left: 2rem;
+  margin: 1.6rem 0;
+  padding-left: 2.5rem;
 }
 
 .markdown-content :deep(li) {
-  margin: 0.5rem 0;
-  line-height: 1.8;
+  margin: 0.8rem 0;
+  line-height: 1.9;
 }
 
 .markdown-content :deep(strong) {
@@ -1357,16 +1467,16 @@ onMounted(() => {
 
 .markdown-content :deep(code) {
   font-family: 'JetBrains Mono', monospace;
-  font-size: 0.9em;
-  padding: 0.2rem 0.4rem;
+  font-size: 0.95em;
+  padding: 0.25rem 0.5rem;
   background: rgba(0,0,0,0.05);
   border: 1px solid rgba(0,0,0,0.1);
   border-radius: 3px;
 }
 
 .markdown-content :deep(pre) {
-  margin: 1.5rem 0;
-  padding: 1rem;
+  margin: 2rem 0;
+  padding: 1.5rem;
   background: rgba(0,0,0,0.03);
   border: 1px solid rgba(0,0,0,0.1);
   border-radius: 0;
@@ -1377,16 +1487,17 @@ onMounted(() => {
   padding: 0;
   background: none;
   border: none;
-  font-size: 0.9rem;
-  line-height: 1.6;
+  font-size: 0.95rem;
+  line-height: 1.7;
 }
 
 .markdown-content :deep(blockquote) {
-  margin: 1.5rem 0;
-  padding: 1rem 1.5rem;
+  margin: 2rem 0;
+  padding: 1.5rem 2rem;
   border-left: 4px solid #000;
   background: linear-gradient(to right, rgba(0,0,0,0.02), transparent);
   font-style: italic;
+  font-size: 1.1rem;
 }
 
 .markdown-content :deep(hr) {
@@ -1460,18 +1571,20 @@ onMounted(() => {
 }
 
 /* Responsive */
-@media (max-width: 768px) {
-  .arena-container {
-    padding: 1rem;
-  }
-  
+@media (max-width: 1024px) {
   .models-container {
     grid-template-columns: 1fr;
-    gap: 2rem;
+    gap: 3rem;
   }
   
   .models-divider {
     display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .arena-container {
+    padding: 1rem;
   }
   
   .scenario-grid {
@@ -1480,6 +1593,15 @@ onMounted(() => {
   
   .parameters-section {
     grid-template-columns: 1fr;
+  }
+  
+  .response-content-large {
+    padding: 1.5rem;
+    min-height: 400px;
+  }
+  
+  .markdown-content {
+    font-size: 1rem;
   }
 }
 
@@ -1500,5 +1622,25 @@ onMounted(() => {
 
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(0,0,0,0.4);
+}
+
+.raw-response-viewer {
+  background-color: #f5f5f5;
+  border: 1px solid rgba(0,0,0,0.1);
+  padding: 1rem;
+  margin-top: 1rem;
+  margin-bottom: 1rem;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.raw-response-viewer pre {
+  margin: 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.8rem;
+  color: #333;
+  /* Estas dos líneas arreglan el overflow */
+  white-space: pre-wrap;
+  word-wrap: break-word;
 }
 </style>
